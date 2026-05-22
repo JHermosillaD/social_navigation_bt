@@ -1,0 +1,6 @@
+<launch>
+    <arg name="tree_file" default="$(find social_navigation_bt)/trees/social_conflict.xml"/>
+    <node name="social_nav_bt_node"   pkg="social_navigation_bt" type="social_nav_bt_node" output="screen">
+        <param name="tree_path" value="$(arg tree_file)"/>
+    </node>
+</launch>

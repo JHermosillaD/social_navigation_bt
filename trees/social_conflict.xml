@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="RootTree">
+
+  <BehaviorTree ID="RootTree">
+    <ReactiveFallback name="NavigationVsSocial">
+
+      <Sequence name="SocialGate">
+        <IsAnyHumanPresent/>
+        <SubTree ID="SocialInteractionTree"/>
+      </Sequence>
+
+      <NavigateToGoal/>
+
+    </ReactiveFallback>
+  </BehaviorTree>
+
+  <BehaviorTree ID="SocialInteractionTree">
+    <ReactiveFallback name="EvaluateRegions">
+
+      <Sequence name="Handle_R_I">
+        <IsHumanInRegion region="R_I"/>
+        <Parallel success_count="2" failure_count="1">
+          <StopBase/>
+          <PlayAudio message="Danger"/>
+        </Parallel>
+      </Sequence>
+
+      <Sequence name="Handle_R_II">
+        <IsHumanInRegion region="R_II"/>
+        <Parallel success_count="2" failure_count="1">
+          <MoveStraightBack/>
+          <PlayAudio message="Be careful"/>
+        </Parallel>
+      </Sequence>
+
+      <Sequence name="Handle_R_III">
+        <IsHumanInRegion region="R_III"/>
+        <Fallback name="R_III_Motion_Check">
+          <Sequence name="R_III_Still">
+            <IsHumanStill/>
+            <PlayAudio message="Hi there"/>
+            <Sleep msec="10000"/>
+          </Sequence>
+          <Sequence name="R_III_Approaching">
+            <IsHumanApproaching/>
+            <Fallback name="R_III_Clearance_Check">
+              <Sequence name="R_IV_is_Clear">
+                <IsRegionClear region="R_IV"/>
+                <Parallel success_count="2" failure_count="1">
+                  <ReverseInArc direction="R_IV"/>
+                  <PlayAudio message="Go ahead"/>
+                </Parallel>
+              </Sequence>
+              <Sequence name="R_V_is_Clear">
+                <IsRegionClear region="R_V"/>
+                <Parallel success_count="2" failure_count="1">
+                  <ReverseInArc direction="R_V"/>
+                  <PlayAudio message="Go ahead"/>
+                </Parallel>
+              </Sequence>
+              <Sequence name="Neither_Clear">
+                <Parallel success_count="2" failure_count="1">
+                  <MoveStraightBack/>
+                  <PlayAudio message="First you human"/>
+                </Parallel>
+              </Sequence>
+            </Fallback>
+          </Sequence>
+        </Fallback>
+      </Sequence>
+
+      <Sequence name="Handle_R_IV">
+        <IsHumanInRegion region="R_IV"/>
+        <IsHumanApproaching/>
+        <Fallback name="R_IV_Clearance_Check">
+          <Sequence name="R_V_is_Clear">
+            <IsRegionClear region="R_V"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_V"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+          </Sequence>
+          <Sequence name="R_IV_is_Clear">
+            <IsRegionClear region="R_IV"/>
+            <Parallel success_count="2" failure_count="1">
+              <RotateInPlace target="R_IV"/>
+              <PlayAudio message="Keep moving"/>
+            </Parallel>
+          </Sequence>
+          <Sequence name="Neither_Clear">
+            <Parallel success_count="2" failure_count="1">
+              <MoveStraightBack/>
+              <PlayAudio message="First you human"/>
+            </Parallel>
+          </Sequence>
+        </Fallback>
+      </Sequence>
+
+      <Sequence name="Handle_R_V">
+        <IsHumanInRegion region="R_V"/>
+        <IsHumanApproaching/>
+        <Fallback name="R_V_Clearance_Check">
+          <Sequence name="R_IV_is_Clear">
+            <IsRegionClear region="R_IV"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_IV"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+          </Sequence>
+          <Sequence name="R_V_is_Clear">
+            <IsRegionClear region="R_V"/>
+            <Parallel success_count="2" failure_count="1">
+              <RotateInPlace target="R_V"/>
+              <PlayAudio message="Keep moving"/>
+            </Parallel>
+          </Sequence>
+          <Sequence name="Neither_Clear">
+            <Parallel success_count="2" failure_count="1">
+              <MoveStraightBack/>
+              <PlayAudio message="First you human"/>
+            </Parallel>
+          </Sequence>
+        </Fallback>
+      </Sequence>
+
+    </ReactiveFallback>
+  </BehaviorTree>
+
+  <TreeNodesModel>
+    <Condition ID="IsAnyHumanPresent"/>
+    <Action ID="NavigateToGoal"/>    
+    <Condition ID="IsHumanInRegion">
+      <input_port name="region"/>
+    </Condition>
+    <Condition ID="IsHumanApproaching"/>
+    <Condition ID="IsHumanStill"/>
+    <Condition ID="IsRegionClear">
+      <input_port name="region"/>
+    </Condition>
+    <Action ID="StopBase"/>
+    <Action ID="MoveStraightBack"/>
+    <Action ID="ReverseInArc">
+      <input_port name="direction"/>
+    </Action>
+    <Action ID="RotateInPlace">
+      <input_port name="target"/>
+    </Action>
+    <Action ID="PlayAudio">
+      <input_port name="message"/>
+    </Action>
+  </TreeNodesModel>
+
+</root>
