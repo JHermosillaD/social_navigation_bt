@@ -14,8 +14,7 @@ IsAnyHumanPresent::IsAnyHumanPresent(const std::string& name, const BT::NodeConf
     pose_sub_ = nh_.subscribe("/uv_human/base_link_pose", 10, &IsAnyHumanPresent::poseCallback, this);
 }
 
-void IsAnyHumanPresent::poseCallback(
-    const geometry_msgs::PoseStamped::ConstPtr& msg)
+void IsAnyHumanPresent::poseCallback(const geometry_msgs::PoseStamped::ConstPtr& msg)
 {
     std::lock_guard<std::mutex> lock(pose_mutex_);
     human_x_   = msg->pose.position.x;
