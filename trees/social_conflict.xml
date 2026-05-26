@@ -69,6 +69,7 @@
         </Fallback>
       </Sequence>
 
+      <!-- Handle_R_IV -->
       <Sequence name="Handle_R_IV">
         <IsHumanInRegion region="R_IV"/>
         <IsHumanApproaching/>
@@ -80,8 +81,8 @@
               <PlayAudio message="Go ahead"/>
             </Parallel>
           </Sequence>
-          <Sequence name="R_IV_is_Clear">
-            <IsRegionClear region="R_IV"/>
+          <Sequence name="Rotate_to_face_R_IV">
+            <IsRegionClear region="R_III"/>
             <Parallel success_count="2" failure_count="1">
               <RotateInPlace target="R_IV"/>
               <PlayAudio message="Keep moving"/>
@@ -96,6 +97,7 @@
         </Fallback>
       </Sequence>
 
+      <!-- Handle_R_V -->
       <Sequence name="Handle_R_V">
         <IsHumanInRegion region="R_V"/>
         <IsHumanApproaching/>
@@ -107,8 +109,8 @@
               <PlayAudio message="Go ahead"/>
             </Parallel>
           </Sequence>
-          <Sequence name="R_V_is_Clear">
-            <IsRegionClear region="R_V"/>
+          <Sequence name="Rotate_to_face_R_V">
+            <IsRegionClear region="R_III"/>
             <Parallel success_count="2" failure_count="1">
               <RotateInPlace target="R_V"/>
               <PlayAudio message="Keep moving"/>
@@ -128,7 +130,7 @@
 
   <TreeNodesModel>
     <Condition ID="IsAnyHumanPresent"/>
-    <Action ID="NavigateToGoal"/>    
+    <Action ID="NavigateToGoal"/>
     <Condition ID="IsHumanInRegion">
       <input_port name="region"/>
     </Condition>
