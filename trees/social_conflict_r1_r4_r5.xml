@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="RootTree">
+
+  <!-- ===================================================================== -->
+  <!-- Root: social behaviour pre-empts the constant-speed drive             -->
+  <!-- ===================================================================== -->
+  <BehaviorTree ID="RootTree">
+    <ReactiveFallback name="NavigationVsSocial">
+      <SubTree ID="SocialInteractionTree"/>
+      <DriveStraightConstant speed="0.2" remaining_distance="{mission_dist}" />
+    </ReactiveFallback>
+  </BehaviorTree>
+
+  <!-- ===================================================================== -->
+  <!-- Reusable waits.                                                       -->
+  <!-- "Clear" = no human in ANY front region (R_I..R_V). Regions are        -->
+  <!-- mutually exclusive, so waiting on a single region would pass as soon  -->
+  <!-- as the human stepped into a closer one.                               -->
+  <!-- frame_yaw = how much the robot rotated since the human was assessed   -->
+  <!-- (CCW positive); the human pose is rotated back into that frame.       -->
+  <!-- ===================================================================== -->
+  <BehaviorTree ID="WaitUntilClear">
+    <RetryUntilSuccessful num_attempts="-1">
+      <Sequence>
+        <StopBase/>
+        <Inverter><IsHumanInRegion region="R_I"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_II"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_III"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_IV"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_V"/></Inverter>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <BehaviorTree ID="WaitUntilClearRot">
+    <RetryUntilSuccessful num_attempts="-1">
+      <Sequence>
+        <StopBase/>
+        <Inverter><IsHumanInRegion region="R_I"   frame_yaw="{frame_yaw}"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_II"  frame_yaw="{frame_yaw}"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_III" frame_yaw="{frame_yaw}"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_IV"  frame_yaw="{frame_yaw}"/></Inverter>
+        <Inverter><IsHumanInRegion region="R_V"   frame_yaw="{frame_yaw}"/></Inverter>
+      </Sequence>
+    </RetryUntilSuccessful>
+  </BehaviorTree>
+
+  <!-- ===================================================================== -->
+  <BehaviorTree ID="SocialInteractionTree">
+    <Fallback name="EvaluateRegions">
+
+      <!-- ================= R_I: Immediate Danger ======================== -->
+      <Sequence name="Handle_R_I">
+        <IsHumanInRegion region="R_I"/>
+        <Parallel success_count="1" failure_count="1">
+          <Sequence>
+            <PlayAudio message="Danger"/>
+            <Sleep msec="10000"/>
+          </Sequence>
+          <RetryUntilSuccessful num_attempts="-1">
+            <Sequence>
+              <StopBase/>
+              <Inverter><IsHumanInRegion region="R_I"/></Inverter>
+            </Sequence>
+          </RetryUntilSuccessful>
+        </Parallel>
+      </Sequence>
+
+      <!-- ================= R_III: Center Sweep ========================== -->
+      <Sequence name="Handle_R_III">
+        <IsHumanInRegion region="R_III"/>
+        <IsHumanApproaching/>
+        <Fallback name="R_III_Clearance_Check">
+
+          <!-- Human biased to the RIGHT -> robot escapes LEFT -->
+          <Sequence name="Escape_Left">
+            <IsHumanOnSide side="right"/>
+            <IsSideClear side="left"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_IV" actual_dist="{arc_dist}" actual_yaw="{arc_yaw}" signed_yaw="{arc_dyaw}"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="{arc_dyaw}"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <ForwardInArc direction="R_IV" target_dist="{arc_dist}" target_yaw="{arc_yaw}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+          <!-- Human centered or biased LEFT -> robot escapes RIGHT -->
+          <Sequence name="Escape_Right">
+            <Inverter><IsHumanOnSide side="right"/></Inverter>
+            <IsSideClear side="right"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_V" actual_dist="{arc_dist}" actual_yaw="{arc_yaw}" signed_yaw="{arc_dyaw}"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="{arc_dyaw}"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <ForwardInArc direction="R_V" target_dist="{arc_dist}" target_yaw="{arc_yaw}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+          <Sequence name="Emergency_Backup">
+            <Parallel success_count="2" failure_count="1">
+              <MoveStraightBack actual_dist="{rev_dist}"/>
+              <PlayAudio message="First you human"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClear"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <MoveStraightForward target_dist="{rev_dist}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+        </Fallback>
+      </Sequence>
+
+      <!-- ================= R_IV: Left Side ============================== -->
+      <Sequence name="Handle_R_IV">
+        <IsHumanInRegion region="R_IV"/>
+        <IsHumanApproaching/>
+        <Fallback name="R_IV_Clearance_Check">
+
+          <Sequence name="Escape_Right">
+            <IsSideClear side="right"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_V" actual_dist="{arc_dist}" actual_yaw="{arc_yaw}" signed_yaw="{arc_dyaw}"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="{arc_dyaw}"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <ForwardInArc direction="R_V" target_dist="{arc_dist}" target_yaw="{arc_yaw}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+          <!-- RotateInPlace turns +0.785 rad (CCW) for target R_IV, -0.785 for R_V.
+               Keep these literals equal to rotate_yaw_target in the yaml. -->
+          <Sequence name="Rotate_to_face_R_IV">
+            <Parallel success_count="2" failure_count="1">
+              <RotateInPlace target="R_IV"/>
+              <PlayAudio message="Keep moving"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="0.785"/>
+            <RotateInPlace target="R_V"/>
+            <StopBase/>
+          </Sequence>
+
+          <Sequence name="Emergency_Backup">
+            <Parallel success_count="2" failure_count="1">
+              <MoveStraightBack actual_dist="{rev_dist}"/>
+              <PlayAudio message="First you human"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClear"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <MoveStraightForward target_dist="{rev_dist}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+        </Fallback>
+      </Sequence>
+
+      <!-- ================= R_V: Right Side ============================== -->
+      <Sequence name="Handle_R_V">
+        <IsHumanInRegion region="R_V"/>
+        <IsHumanApproaching/>
+        <Fallback name="R_V_Clearance_Check">
+
+          <Sequence name="Escape_Left">
+            <IsSideClear side="left"/>
+            <Parallel success_count="2" failure_count="1">
+              <ReverseInArc direction="R_IV" actual_dist="{arc_dist}" actual_yaw="{arc_yaw}" signed_yaw="{arc_dyaw}"/>
+              <PlayAudio message="Go ahead"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="{arc_dyaw}"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <ForwardInArc direction="R_IV" target_dist="{arc_dist}" target_yaw="{arc_yaw}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+          <Sequence name="Rotate_to_face_R_V">
+            <Parallel success_count="2" failure_count="1">
+              <RotateInPlace target="R_V"/>
+              <PlayAudio message="Keep moving"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClearRot" frame_yaw="-0.785"/>
+            <RotateInPlace target="R_IV"/>
+            <StopBase/>
+          </Sequence>
+
+          <Sequence name="Emergency_Backup">
+            <Parallel success_count="2" failure_count="1">
+              <MoveStraightBack actual_dist="{rev_dist}"/>
+              <PlayAudio message="First you human"/>
+            </Parallel>
+            <StopBase/>
+            <SubTree ID="WaitUntilClear"/>
+            <RetryUntilSuccessful num_attempts="-1">
+              <Sequence>
+                <StopBase/>
+                <MoveStraightForward target_dist="{rev_dist}"/>
+              </Sequence>
+            </RetryUntilSuccessful>
+            <StopBase/>
+            <DisablePTU/>
+          </Sequence>
+
+        </Fallback>
+      </Sequence>
+
+    </Fallback>
+  </BehaviorTree>
+
+  <!-- ===================================================================== -->
+  <TreeNodesModel>
+    <Action ID="DriveStraightConstant">
+      <input_port name="speed"/>
+      <inout_port name="remaining_distance"/>
+    </Action>
+    <Condition ID="IsHumanInRegion">
+      <input_port name="region"/>
+      <input_port name="frame_yaw"/>
+    </Condition>
+    <Condition ID="IsHumanApproaching"/>
+    <Condition ID="IsHumanOnSide">
+      <input_port name="side"/>
+    </Condition>
+    <Condition ID="IsSideClear">
+      <input_port name="side"/>
+    </Condition>
+    <Action ID="StopBase"/>
+    <Action ID="MoveStraightBack">
+      <output_port name="actual_dist"/>
+    </Action>
+    <Action ID="MoveStraightForward">
+      <input_port name="target_dist"/>
+    </Action>
+    <Action ID="ReverseInArc">
+      <input_port name="direction"/>
+      <output_port name="actual_dist"/>
+      <output_port name="actual_yaw"/>
+      <output_port name="signed_yaw"/>
+    </Action>
+    <Action ID="ForwardInArc">
+      <input_port name="direction"/>
+      <input_port name="target_dist"/>
+      <input_port name="target_yaw"/>
+    </Action>
+    <Action ID="RotateInPlace">
+      <input_port name="target"/>
+    </Action>
+    <Action ID="PlayAudio">
+      <input_port name="message"/>
+    </Action>
+    <Action ID="DisablePTU"/>
+    <SubTree ID="WaitUntilClearRot">
+      <input_port name="frame_yaw"/>
+    </SubTree>
+  </TreeNodesModel>
+</root>

@@ -1,0 +1,9 @@
+build/
+devel/
+install/
+logs/
+.catkin_tools/
+*.swp
+*~
+.DS_Store
+compile_commands.json

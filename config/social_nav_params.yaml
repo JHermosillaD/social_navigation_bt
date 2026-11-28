@@ -1,0 +1,29 @@
+# Interactive geometry
+r1_max: 0.3
+r2_max: 0.6
+r3_max: 1.5
+central_half_angle: 0.26 # 0.087, 0.174533
+lateral_max_angle: 1.5708
+
+# Human state 
+approach_velocity: -0.08
+stationary_velocity: 0.08
+
+# Straight
+back_distance: 0.35
+back_speed: -0.12
+forward_distance: 0.35
+forward_speed: 0.12
+
+# Arc
+arc:
+  speed: 0.20
+  angular_rate: 0.40
+  yaw_delta: 1.20
+  
+# Rotations
+rotate_speed: 0.15
+rotate_yaw_target: 0.785
+
+# Safety
+safety_clearance: 0.45

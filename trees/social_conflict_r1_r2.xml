@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<root BTCPP_format="4" main_tree_to_execute="RootTree">
+
+  <BehaviorTree ID="RootTree">
+    <ReactiveFallback name="NavigationVsSocial">
+      <SubTree ID="SocialInteractionTree"/>
+      <DriveStraightConstant speed="0.2" remaining_distance="{mission_dist}" />
+    </ReactiveFallback>
+  </BehaviorTree>
+
+  <BehaviorTree ID="SocialInteractionTree">
+    <Fallback name="EvaluateRegions">
+
+      <Sequence name="Handle_R_I">
+        <IsHumanInRegion region="R_I"/>
+        <Parallel success_count="1" failure_count="1">
+          <Sequence>
+            <PlayAudio message="Danger"/>
+            <Sleep msec="10000"/>
+          </Sequence>
+          <RetryUntilSuccessful num_attempts="-1">
+            <Sequence>
+              <StopBase/>
+              <Inverter><IsHumanInRegion region="R_I"/></Inverter>
+            </Sequence>
+          </RetryUntilSuccessful>
+        </Parallel>
+      </Sequence>
+
+      <Sequence name="Handle_R_II">
+        <IsHumanInRegion region="R_II"/>
+        <Parallel success_count="2" failure_count="1">
+          <MoveStraightBack actual_dist="{rev_dist}"/>
+          <PlayAudio message="Be careful"/>
+        </Parallel>
+        <StopBase/>
+        
+        <RetryUntilSuccessful num_attempts="-1">
+          <Sequence>
+            <StopBase/>
+            <Inverter><IsHumanInRegion region="R_II"/></Inverter>
+          </Sequence>
+        </RetryUntilSuccessful>
+        
+        <MoveStraightForward target_dist="{rev_dist}"/>
+        <StopBase/>
+        <DisablePTU/>
+      </Sequence>
+
+    </Fallback>
+  </BehaviorTree>
+
+  <TreeNodesModel>
+    <Action ID="DriveStraightConstant">
+      <input_port name="speed"/>
+      <inout_port name="remaining_distance"/> 
+    </Action>
+    <Condition ID="IsHumanInRegion">
+      <input_port name="region"/>
+    </Condition>
+    <Action ID="StopBase"/>
+    <Action ID="MoveStraightBack">
+      <output_port name="actual_dist"/>
+    </Action>
+    <Action ID="MoveStraightForward">
+      <input_port name="target_dist"/>
+    </Action>
+    <Action ID="PlayAudio">
+      <input_port name="message"/>
+    </Action>
+    <Action ID="DisablePTU"/>
+  </TreeNodesModel>
+</root>

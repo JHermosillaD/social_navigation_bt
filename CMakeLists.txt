@@ -36,16 +36,8 @@ include_directories(
 
 add_executable(social_nav_bt_node
   src/main.cpp
-  src/stopbase.cpp
-  src/ishumanapproaching.cpp
-  src/ishumanstill.cpp
-  src/movestraightback.cpp
-  src/ishumaninregion.cpp
-  src/isregionclear.cpp
-  src/reversinarc.cpp
-  src/rotateinplace.cpp
-  src/playaudio.cpp
-  src/isanyhumanpresent.cpp
+  src/actions.cpp
+  src/conditions.cpp
 )
 
 target_link_libraries(social_nav_bt_node

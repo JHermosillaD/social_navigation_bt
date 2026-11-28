@@ -1,6 +1,11 @@
 <launch>
-    <arg name="tree_file" default="$(find social_navigation_bt)/trees/social_conflict.xml"/>
-    <node name="social_nav_bt_node"   pkg="social_navigation_bt" type="social_nav_bt_node" output="screen">
+    <!-- Point the default argument to your new robust tree -->
+    <arg name="tree_file" default="$(find social_navigation_bt)/trees/social_conflict_r1_r4_r5.xml"/>
+    
+    <node name="social_nav_bt_node" pkg="social_navigation_bt" type="social_nav_bt_node" output="screen">
         <param name="tree_path" value="$(arg tree_file)"/>
+        
+        <!-- Load the physical constraints and kinematics into the parameter server -->
+        <rosparam file="$(find social_navigation_bt)/config/social_nav_params.yaml" command="load" />
     </node>
 </launch>

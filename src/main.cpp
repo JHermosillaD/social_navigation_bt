@@ -5,17 +5,8 @@
 #include <behaviortree_cpp/loggers/bt_cout_logger.h>
 #include <mutex>
 
-#include "social_navigation_bt/stopbase.h"
-#include "social_navigation_bt/ishumanstill.h"
-#include "social_navigation_bt/ishumanapproaching.h"
-#include "social_navigation_bt/movestraightback.h"
-#include "social_navigation_bt/ishumaninregion.h"
-#include "social_navigation_bt/isregionclear.h"
-#include "social_navigation_bt/reversinarc.h"
-#include "social_navigation_bt/rotateinplace.h"
-#include "social_navigation_bt/playaudio.h"
-#include "social_navigation_bt/isanyhumanpresent.h"
-#include "social_navigation_bt/navigatetogoal.h"
+#include "social_navigation_bt/actions.h"
+#include "social_navigation_bt/conditions.h"
 
 class PTUManager {
 public:
@@ -89,14 +80,20 @@ int main(int argc, char** argv) {
     factory.registerNodeType<IsHumanStill>("IsHumanStill");
     factory.registerNodeType<IsHumanApproaching>("IsHumanApproaching");
     factory.registerNodeType<IsAnyHumanPresent>("IsAnyHumanPresent");
-
+    factory.registerNodeType<IsHumanOnSide>("IsHumanOnSide");
+    factory.registerNodeType<IsSideClear>("IsSideClear");
+    
     // Actions
     factory.registerNodeType<StopBase>("StopBase");
     factory.registerNodeType<MoveStraightBack>("MoveStraightBack");
+    factory.registerNodeType<MoveStraightForward>("MoveStraightForward");
+    factory.registerNodeType<ForwardInArc>("ForwardInArc");
     factory.registerNodeType<ReverseInArc>("ReverseInArc");
     factory.registerNodeType<RotateInPlace>("RotateInPlace");
+    factory.registerNodeType<DriveStraightConstant>("DriveStraightConstant");
     factory.registerNodeType<PlayAudio>("PlayAudio");
     factory.registerNodeType<NavigateToGoal>("NavigateToGoal");
+    factory.registerNodeType<DisablePTU>("DisablePTU");
 
     BT::ReactiveFallback::EnableException(false);
     std::string xml_path;
@@ -105,9 +102,12 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    auto blackboard = BT::Blackboard::create();
+    blackboard->set("mission_dist", 4.0);
+
     BT::Tree tree;
     try {
-        tree = factory.createTreeFromFile(xml_path);
+        tree = factory.createTreeFromFile(xml_path, blackboard);
     } catch (const std::exception& e) {
         ROS_ERROR("[social_nav_bt] Failed to load BT from '%s': %s", xml_path.c_str(), e.what());
         return 1;
@@ -124,7 +124,10 @@ int main(int argc, char** argv) {
     pnh.param("tick_rate_hz", tick_rate, 10.0);
     ros::Rate loop_rate(tick_rate);
 
-    ROS_INFO("[social_nav_bt] Social navigation BT running at %.0f Hz.", tick_rate);
+    ROS_INFO("[social_nav_bt] Waiting for initial /scan and /odom messages...");
+    ros::topic::waitForMessage<sensor_msgs::LaserScan>("/scan", nh);
+    ros::topic::waitForMessage<nav_msgs::Odometry>("/odom", nh);
+    ROS_INFO("[social_nav_bt] Sensors active. Social navigation BT running at %.0f Hz.", tick_rate);
 
     while (ros::ok()) {
         ros::spinOnce();
